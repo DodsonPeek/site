@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wallpaper Maker</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --ink:#111111;
+    --muted:#6b6b6b;
+    --line:#e6e6e6;
+    --accent:#2b6cff;
+    --accent-soft:#eef3ff;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+    padding:40px 20px 80px;
+  }
+  .wrap{max-width:900px;margin:0 auto;}
+  header{margin-bottom:32px;}
+  h1{
+    font-size:28px;
+    font-weight:700;
+    margin:0 0 6px;
+    letter-spacing:-0.02em;
+  }
+  p.sub{
+    color:var(--muted);
+    margin:0;
+    font-size:15px;
+  }
+  .dropzone{
+    border:2px dashed var(--line);
+    border-radius:var(--radius);
+    padding:48px 24px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .dropzone.drag{
+    border-color:var(--accent);
+    background:var(--accent-soft);
+  }
+  .dropzone svg{margin-bottom:12px;}
+  .dropzone .main{font-size:15px;font-weight:600;margin-bottom:4px;}
+  .dropzone .hint{font-size:13px;color:var(--muted);}
+  input[type=file]{display:none;}
+
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin:24px 0;
+    flex-wrap:wrap;
+  }
+  .mode-toggle{
+    display:flex;
+    border:1px solid var(--line);
+    border-radius:999px;
+    overflow:hidden;
+    font-size:13px;
+  }
+  .mode-toggle button{
+    border:none;
+    background:transparent;
+    padding:8px 16px;
+    cursor:pointer;
+    color:var(--muted);
+    font-weight:600;
+  }
+  .mode-toggle button.active{
+    background:var(--ink);
+    color:#fff;
+  }
+  .count{font-size:13px;color:var(--muted);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+    gap:20px;
+  }
+  .card{
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:#fff;
+  }
+  .card .preview{
+    width:100%;
+    aspect-ratio:16/9;
+    background:
+      linear-gradient(45deg,#fafafa 25%,transparent 25%) -8px 0/16px 16px,
+      linear-gradient(-45deg,#fafafa 25%,transparent 25%) -8px 0/16px 16px,
+      linear-gradient(45deg,transparent 75%,#fafafa 75%) -8px 0/16px 16px,
+      linear-gradient(-45deg,transparent 75%,#fafafa 75%) -8px 0/16px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+  }
+  .card canvas{
+    width:100%;
+    height:100%;
+    display:block;
+    object-fit:cover;
+  }
+  .card .meta{
+    padding:12px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .card .name{
+    font-size:13px;
+    font-weight:600;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    max-width:150px;
+  }
+  .card .res{
+    font-size:11px;
+    color:var(--muted);
+  }
+  .btn{
+    border:none;
+    border-radius:8px;
+    padding:8px 14px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    background:var(--ink);
+    color:#fff;
+    transition:opacity .12s ease;
+  }
+  .btn:hover{opacity:.85;}
+  .btn.ghost{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+  }
+  .top-actions{
+    display:flex;
+    gap:10px;
+  }
+  .empty{
+    text-align:center;
+    color:var(--muted);
+    font-size:14px;
+    padding:60px 0;
+    display:none;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Wallpaper Maker</h1>
+    <p class="sub">Drop in your photos — get back clean 1920×1080 wallpapers, ready to download.</p>
+  </header>
+
+  <label class="dropzone" id="dropzone">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9a9a9a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><rect x="3" y="16" width="18" height="5" rx="2"/></svg>
+    <div class="main">Click to upload, or drag photos here</div>
+    <div class="hint">PNG, JPG, WEBP — any size. Multiple files OK.</div>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </label>
+
+  <div class="controls" id="controls" style="display:none;">
+    <div>
+      <div class="mode-toggle">
+        <button id="modeCover" class="active">Fill (crop)</button>
+        <button id="modeContain">Fit (no crop)</button>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="count" id="count"></span>
+      <button class="btn ghost" id="downloadAll">Download all</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="emptyMsg">No wallpapers yet — add some photos above.</div>
+</div>
+
+<script>
+const W = 1920, H = 1080;
+let mode = "cover"; // or "contain"
+let items = []; // {id, file, img, name}
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const grid = document.getElementById('grid');
+const controls = document.getElementById('controls');
+const countEl = document.getElementById('count');
+const modeCoverBtn = document.getElementById('modeCover');
+const modeContainBtn = document.getElementById('modeContain');
+const downloadAllBtn = document.getElementById('downloadAll');
+
+['dragover','dragenter'].forEach(evt=>{
+  dropzone.addEventListener(evt, e=>{
+    e.preventDefault();
+    dropzone.classList.add('drag');
+  });
+});
+['dragleave','drop'].forEach(evt=>{
+  dropzone.addEventListener(evt, e=>{
+    e.preventDefault();
+    dropzone.classList.remove('drag');
+  });
+});
+dropzone.addEventListener('drop', e=>{
+  const files = Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/'));
+  handleFiles(files);
+});
+fileInput.addEventListener('change', e=>{
+  handleFiles(Array.from(e.target.files));
+  fileInput.value = "";
+});
+
+modeCoverBtn.addEventListener('click', ()=> setMode('cover'));
+modeContainBtn.addEventListener('click', ()=> setMode('contain'));
+
+function setMode(m){
+  mode = m;
+  modeCoverBtn.classList.toggle('active', m==='cover');
+  modeContainBtn.classList.toggle('active', m==='contain');
+  items.forEach(it => render(it));
+}
+
+function handleFiles(files){
+  if(!files.length) return;
+  files.forEach(file=>{
+    const id = Math.random().toString(36).slice(2);
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = e=>{
+      img.onload = ()=>{
+        const item = {id, file, img, name:file.name};
+        items.push(item);
+        addCard(item);
+        render(item);
+        updateChrome();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function addCard(item){
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'card-' + item.id;
+  card.innerHTML = `
+    <div class="preview">
+      <canvas width="${W}" height="${H}" id="cv-${item.id}"></canvas>
+    </div>
+    <div class="meta">
+      <div>
+        <div class="name" title="${item.name}">${item.name}</div>
+        <div class="res">1920 × 1080</div>
+      </div>
+      <button class="btn" data-id="${item.id}">Download</button>
+    </div>
+  `;
+  grid.appendChild(card);
+  card.querySelector('button').addEventListener('click', ()=> downloadItem(item));
+}
+
+function render(item){
+  const canvas = document.getElementById('cv-'+item.id);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0,0,W,H);
+
+  const img = item.img;
+  const iw = img.width, ih = img.height;
+  const canvasRatio = W/H;
+  const imgRatio = iw/ih;
+
+  if(mode === 'cover'){
+    let sw, sh, sx, sy;
+    if(imgRatio > canvasRatio){
+      sh = ih;
+      sw = ih * canvasRatio;
+      sx = (iw - sw)/2;
+      sy = 0;
+    } else {
+      sw = iw;
+      sh = iw / canvasRatio;
+      sx = 0;
+      sy = (ih - sh)/2;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+  } else {
+    let dw, dh, dx, dy;
+    if(imgRatio > canvasRatio){
+      dw = W;
+      dh = W / imgRatio;
+      dx = 0;
+      dy = (H - dh)/2;
+    } else {
+      dh = H;
+      dw = H * imgRatio;
+      dy = 0;
+      dx = (W - dw)/2;
+    }
+    ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
+  }
+}
+
+function downloadItem(item){
+  const canvas = document.getElementById('cv-'+item.id);
+  const link = document.createElement('a');
+  const base = item.name.replace(/\.[^.]+$/, '');
+  link.download = base + '_1920x1080.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+downloadAllBtn.addEventListener('click', ()=>{
+  items.forEach((item, i)=>{
+    setTimeout(()=> downloadItem(item), i * 300);
+  });
+});
+
+function updateChrome(){
+  controls.style.display = items.length ? 'flex' : 'none';
+  document.getElementById('emptyMsg').style.display = items.length ? 'none' : 'block';
+  countEl.textContent = items.length + (items.length===1 ? ' wallpaper' : ' wallpapers');
+}
+</script>
+</body>
+</html>
